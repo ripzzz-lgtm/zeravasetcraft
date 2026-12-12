@@ -174,6 +174,40 @@
       background: #1B4332;
       transition: width 0.25s ease;
     }
+    #dockMenuDrawer {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      max-height: 68dvh;
+      overflow-y: auto;
+      background-color: #EDE3D3;
+      border-top: 2px solid #DFD4C2;
+      box-shadow: 0 -10px 28px rgba(28, 42, 34, 0.28);
+      transform: translateY(105%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.24s ease, opacity 0.2s ease;
+    }
+    #dockMenuDrawer.drawer-open {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    #drawerBackdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: rgba(28, 42, 34, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    #drawerBackdrop.drawer-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
   </style>
 </head>
 <body class="flex flex-col h-[100dvh] w-full overflow-hidden">
@@ -198,6 +232,10 @@
   <!-- TOP HEADER BAR -->
   <header class="shrink-0 bg-[#EDE3D3] border-b border-[#DFD4C2] px-3 py-1.5 flex items-center justify-between gap-2 z-30">
     <div class="flex items-center gap-2 min-w-0">
+      <button type="button" id="btnMenuToggle" onclick="toggleMenuDrawer()" aria-label="Buka atau tutup menu" aria-expanded="false" title="Buka / Tutup Menu (Full Screen)" class="neu-btn w-9 h-9 rounded-xl flex items-center justify-center text-[#1B4332] shrink-0">
+        <svg id="iconMenuBars" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+        <svg id="iconMenuClose" class="hidden" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+      </button>
       <div class="w-8 h-8 rounded-xl neu-forest flex items-center justify-center shrink-0">
         <i data-lucide="clapperboard" class="w-4 h-4 text-[#E59849]"></i>
       </div>
@@ -465,41 +503,61 @@
     </div>
   </section>
 
-  <!-- COMPACT BOTTOM DOCK: 'SET' KEYWORD AI BUILDER, SAVED VAULT & MANUAL TOOLS -->
-  <footer class="shrink-0 bg-[#EDE3D3] border-t border-[#DFD4C2] p-2.5 z-20">
-    <div class="max-w-[980px] mx-auto">
-      <div class="flex items-center justify-between gap-2 mb-1.5">
-        <div class="neu-well p-1 rounded-xl grid grid-cols-3 gap-1 flex-1">
-          <button type="button" id="tabBtnAI" onclick="switchDockTab('ai')" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-[#1B4332] text-[#F4ECE0] transition-all">
-            AI Set & Actor Builder
+  <!-- BACKDROP & COLLAPSIBLE FULL-SCREEN MENU DRAWER -->
+  <div id="drawerBackdrop" onclick="toggleMenuDrawer(false)"></div>
+  <footer id="dockMenuDrawer" class="p-3.5 sm:p-4">
+    <div class="max-w-[980px] mx-auto space-y-3">
+      <!-- Top Drawer Bar: Active Set Indicator, Quick Save Set, New Blank Set & Close Fullscreen -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#DFD4C2]">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="activeSetPill" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#1B4332] text-[#F4ECE0] tabular-nums shrink-0">Set 1 (Belum Disimpan)</span>
+          <span class="text-xs text-[#5A4B3F] hidden sm:inline truncate">Simpan set dulu sebelum export PNG atau bikin set kosong baru</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="saveCurrentSetSlot()" class="neu-forest px-3 py-1.5 rounded-xl text-xs font-semibold">
+            Simpan Set
           </button>
-          <button type="button" id="tabBtnVault" onclick="switchDockTab('vault')" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold text-[#5A4B3F] transition-all">
-            Laci Aset (<span id="vaultBadgeCount" class="tabular-nums">0</span>)
+          <button type="button" onclick="createNewBlankSet()" class="neu-caramel px-3 py-1.5 rounded-xl text-xs font-bold">
+            + Set Baru (Kosong)
           </button>
-          <button type="button" id="tabBtnManual" onclick="switchDockTab('manual')" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold text-[#5A4B3F] transition-all">
-            + Alat Manual
+          <button type="button" onclick="toggleMenuDrawer(false)" title="Tutup Menu (Full Screen)" class="neu-well px-2.5 py-1.5 rounded-xl text-xs font-bold text-[#1C2A22]">
+            Tutup ✕
           </button>
         </div>
       </div>
 
+      <!-- Spacious 4-Tab Navigation -->
+      <div class="neu-well p-1.5 rounded-xl grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+        <button type="button" id="tabBtnAI" onclick="switchDockTab('ai')" class="py-2.5 px-3 rounded-lg text-xs font-semibold bg-[#1B4332] text-[#F4ECE0] transition-all">
+          AI Set & Actor
+        </button>
+        <button type="button" id="tabBtnSets" onclick="switchDockTab('sets')" class="py-2.5 px-3 rounded-lg text-xs font-semibold text-[#5A4B3F] transition-all">
+          Daftar Set (<span id="savedSetsBadgeCount" class="tabular-nums">0</span>)
+        </button>
+        <button type="button" id="tabBtnVault" onclick="switchDockTab('vault')" class="py-2.5 px-3 rounded-lg text-xs font-semibold text-[#5A4B3F] transition-all">
+          Laci Aset (<span id="vaultBadgeCount" class="tabular-nums">0</span>)
+        </button>
+        <button type="button" id="tabBtnManual" onclick="switchDockTab('manual')" class="py-2.5 px-3 rounded-lg text-xs font-semibold text-[#5A4B3F] transition-all">
+          + Alat Manual
+        </button>
+      </div>
+
       <!-- TAB 1: EXPLICIT 'SET' KEYWORD AI BUILDER -->
-      <div id="dockTabAI" class="space-y-1.5">
-        <!-- LIVE KEYWORD MODE INDICATOR BAR -->
-        <div class="flex items-center justify-between gap-2 px-1">
-          <div class="flex items-center gap-1.5 min-w-0">
-            <span id="liveModeBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold tracking-wide bg-[#E59849] text-[#1C2A22] shadow-sm transition-colors duration-150 shrink-0">
+      <div id="dockTabAI" class="space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="liveModeBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold tracking-wide bg-[#E59849] text-[#1C2A22] shadow-sm transition-colors duration-150 shrink-0">
               <span id="liveModeDot" class="w-1.5 h-1.5 rounded-full bg-[#1C2A22]"></span>
               <span id="liveModeText">MODE: TAMBAH OBJEK / AKTOR</span>
             </span>
-            <span id="liveModeHint" class="text-[10px] text-[#5A4B3F] truncate hidden sm:inline">
+            <span id="liveModeHint" class="text-xs text-[#5A4B3F] truncate hidden sm:inline">
               Platform set saat ini tetap dipertahankan
             </span>
           </div>
 
-          <!-- Manual Override Toggle -->
-          <div class="flex items-center gap-1 shrink-0">
-            <span class="text-[9px] font-semibold text-[#5A4B3F] hidden xs:inline">Deteksi:</span>
-            <select id="modeOverrideSelect" onchange="updateLiveModeIndicator()" class="neu-well rounded-lg px-1.5 py-0.5 text-[10px] font-semibold text-[#1C2A22] focus:outline-none">
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-[11px] font-semibold text-[#5A4B3F]">Deteksi:</span>
+            <select id="modeOverrideSelect" onchange="updateLiveModeIndicator()" class="neu-well rounded-lg px-2 py-1 text-xs font-semibold text-[#1C2A22] focus:outline-none">
               <option value="auto">Auto (kata kunci "set")</option>
               <option value="force_set">Paksa Ganti Set</option>
               <option value="force_obj">Paksa Tambah Objek</option>
@@ -507,68 +565,87 @@
           </div>
         </div>
 
-        <form onsubmit="handleGeneratePrompt(event)" class="flex items-center gap-2">
-          <div class="neu-well rounded-xl px-3 py-2 flex-1 flex items-center gap-2">
+        <form onsubmit="handleGeneratePrompt(event)" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <div class="neu-well rounded-xl px-3.5 py-3 flex-1 flex items-center gap-2">
             <i data-lucide="sparkles" class="w-4 h-4 text-[#1B4332] shrink-0"></i>
             <input
               type="text"
               id="promptInput"
               oninput="updateLiveModeIndicator()"
-              placeholder="Pakai kata 'set' ganti lokasi (mis: 'set lapangan bola') • Tanpa 'set' tambah objek (mis: '2 pemain bola')..."
-              class="w-full bg-transparent text-xs font-medium text-[#1C2A22] placeholder-[#7D7265] focus:outline-none"
+              placeholder="Pakai kata 'set' ganti lokasi (mis: 'set lapangan bola') • Tanpa 'set' tambah objek..."
+              class="w-full bg-transparent text-sm font-medium text-[#1C2A22] placeholder-[#7D7265] focus:outline-none"
             />
           </div>
-          <button type="submit" id="btnGenerateSubmit" class="neu-caramel px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 flex items-center gap-1.5 transition-colors duration-150">
-            <span id="genSpinner" class="hidden w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin"></span>
+          <button type="submit" id="btnGenerateSubmit" class="neu-caramel px-4 py-3 rounded-xl text-sm font-bold shrink-0 flex items-center justify-center gap-1.5 transition-colors duration-150">
+            <span id="genSpinner" class="hidden w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"></span>
             <span id="genBtnLabel">+ Tambah Objek</span>
           </button>
         </form>
 
-        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-          <span class="text-[10px] font-semibold text-[#5A4B3F] shrink-0">Coba:</span>
-          <button type="button" onclick="quickPrompt('set lapangan bola')" class="neu-btn px-2 py-0.5 rounded-lg text-[10px] font-semibold text-[#1B4332] shrink-0">
+        <div class="flex flex-wrap items-center gap-1.5 pb-1">
+          <span class="text-xs font-semibold text-[#5A4B3F] shrink-0">Coba:</span>
+          <button type="button" onclick="quickPrompt('set lapangan bola')" class="neu-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#1B4332]">
             set lapangan bola
           </button>
-          <button type="button" onclick="quickPrompt('2 pemain bola jersey merah dan biru')" class="neu-btn px-2 py-0.5 rounded-lg text-[10px] font-semibold text-[#D97706] shrink-0">
+          <button type="button" onclick="quickPrompt('2 pemain bola jersey merah dan biru')" class="neu-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#D97706]">
             + 2 pemain bola
           </button>
-          <button type="button" onclick="quickPrompt('set kamar tidur kasur dan meja')" class="neu-btn px-2 py-0.5 rounded-lg text-[10px] font-semibold text-[#1B4332] shrink-0">
+          <button type="button" onclick="quickPrompt('set kamar tidur kasur dan meja')" class="neu-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#1B4332]">
             set kamar tidur
           </button>
-          <button type="button" onclick="quickPrompt('aktor cowok hoodie duduk pegang hp')" class="neu-btn px-2 py-0.5 rounded-lg text-[10px] font-semibold text-[#D97706] shrink-0">
+          <button type="button" onclick="quickPrompt('aktor cowok hoodie duduk pegang hp')" class="neu-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#D97706]">
             + aktor cowok pegang hp
           </button>
-          <button type="button" onclick="quickPrompt('set jalan malam')" class="neu-btn px-2 py-0.5 rounded-lg text-[10px] font-semibold text-[#1B4332] shrink-0">
+          <button type="button" onclick="quickPrompt('set jalan malam')" class="neu-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#1B4332]">
             set jalan malam
           </button>
         </div>
       </div>
 
-      <!-- TAB 2: SAVED ASSET VAULT -->
-      <div id="dockTabVault" class="hidden space-y-1.5">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-1 overflow-x-auto">
-            <button type="button" onclick="setVaultFilter('all')" id="vf_all" class="neu-forest px-2 py-0.5 rounded-lg text-[10px] font-semibold">Semua</button>
-            <button type="button" onclick="setVaultFilter('SET')" id="vf_SET" class="neu-btn px-2 py-0.5 rounded-lg text-[10px] font-semibold text-[#1B4332]">SET</button>
-            <button type="button" onclick="setVaultFilter('PROP')" id="vf_PROP" class="neu-btn px-2 py-0.5 rounded-lg text-[10px] font-semibold text-[#1C2A22]">PROP</button>
-            <button type="button" onclick="setVaultFilter('AKTOR')" id="vf_AKTOR" class="neu-btn px-2 py-0.5 rounded-lg text-[10px] font-semibold text-[#D97706]">AKTOR</button>
+      <!-- TAB 2: MULTI-SET MANAGER (SET 1, SET 2, DST.) -->
+      <div id="dockTabSets" class="hidden space-y-2.5">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <div class="neu-well rounded-xl px-3 py-2 flex-1 flex items-center gap-2">
+            <span class="text-xs font-semibold text-[#5A4B3F] shrink-0">Nama Set:</span>
+            <input type="text" id="saveSetNameInput" placeholder="Otomatis: Set 1, Set 2, dst." class="w-full bg-transparent text-xs font-semibold text-[#1C2A22] placeholder-[#7D7265] focus:outline-none" />
           </div>
-          <button type="button" onclick="clearStageObjects()" class="text-[10px] font-semibold text-[#B83B33] hover:underline shrink-0">Bersihkan Objek</button>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="saveCurrentSetSlot(true)" class="neu-btn px-3 py-2 rounded-xl text-xs font-semibold text-[#1B4332]">
+              Simpan sbg Slot Baru
+            </button>
+            <button type="button" onclick="createNewBlankSet()" class="neu-caramel px-3 py-2 rounded-xl text-xs font-bold">
+              + Set Kosong
+            </button>
+          </div>
         </div>
-        <div id="vaultGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-[82px] overflow-y-auto pr-1"></div>
+        <div id="savedSetsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-[220px] overflow-y-auto pr-1"></div>
       </div>
 
-      <!-- TAB 3: MANUAL SPAWN TOOLS -->
+      <!-- TAB 3: SAVED ASSET VAULT -->
+      <div id="dockTabVault" class="hidden space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 overflow-x-auto">
+            <button type="button" onclick="setVaultFilter('all')" id="vf_all" class="neu-forest px-2.5 py-1 rounded-lg text-xs font-semibold">Semua</button>
+            <button type="button" onclick="setVaultFilter('SET')" id="vf_SET" class="neu-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-[#1B4332]">SET</button>
+            <button type="button" onclick="setVaultFilter('PROP')" id="vf_PROP" class="neu-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-[#1C2A22]">PROP</button>
+            <button type="button" onclick="setVaultFilter('AKTOR')" id="vf_AKTOR" class="neu-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-[#D97706]">AKTOR</button>
+          </div>
+          <button type="button" onclick="clearStageObjects()" class="text-xs font-semibold text-[#B83B33] hover:underline shrink-0">Bersihkan Objek</button>
+        </div>
+        <div id="vaultGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-[210px] overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- TAB 4: MANUAL SPAWN TOOLS -->
       <div id="dockTabManual" class="hidden">
-        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-          <button type="button" onclick="spawnBuiltIn('camera')" class="neu-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-[#1B4332] shrink-0">+ Kamera</button>
-          <button type="button" onclick="spawnBuiltIn('light')" class="neu-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-[#E59849] shrink-0">+ Lighting</button>
-          <button type="button" onclick="spawnBuiltIn('actor')" class="neu-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-[#1C2A22] shrink-0">+ Aktor 3D</button>
-          <button type="button" onclick="spawnBuiltIn('goal')" class="neu-btn px-2.5 py-1.5 rounded-xl text-[11px] font-medium text-[#5A4B3F] shrink-0">+ Gawang Bola</button>
-          <button type="button" onclick="spawnBuiltIn('desk')" class="neu-btn px-2.5 py-1.5 rounded-xl text-[11px] font-medium text-[#5A4B3F] shrink-0">+ Meja Kerja</button>
-          <button type="button" onclick="spawnBuiltIn('sofa')" class="neu-btn px-2.5 py-1.5 rounded-xl text-[11px] font-medium text-[#5A4B3F] shrink-0">+ Sofa</button>
-          <button type="button" onclick="spawnBuiltIn('tree')" class="neu-btn px-2.5 py-1.5 rounded-xl text-[11px] font-medium text-[#5A4B3F] shrink-0">+ Pohon</button>
-          <button type="button" onclick="clearStageObjects()" class="neu-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-[#B83B33] shrink-0">Hapus Semua Objek</button>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pb-1">
+          <button type="button" onclick="spawnBuiltIn('camera')" class="neu-btn px-3 py-2.5 rounded-xl text-xs font-semibold text-[#1B4332]">+ Kamera</button>
+          <button type="button" onclick="spawnBuiltIn('light')" class="neu-btn px-3 py-2.5 rounded-xl text-xs font-semibold text-[#E59849]">+ Lighting</button>
+          <button type="button" onclick="spawnBuiltIn('actor')" class="neu-btn px-3 py-2.5 rounded-xl text-xs font-semibold text-[#1C2A22]">+ Aktor 3D</button>
+          <button type="button" onclick="spawnBuiltIn('goal')" class="neu-btn px-3 py-2.5 rounded-xl text-xs font-medium text-[#5A4B3F]">+ Gawang Bola</button>
+          <button type="button" onclick="spawnBuiltIn('desk')" class="neu-btn px-3 py-2.5 rounded-xl text-xs font-medium text-[#5A4B3F]">+ Meja Kerja</button>
+          <button type="button" onclick="spawnBuiltIn('sofa')" class="neu-btn px-3 py-2.5 rounded-xl text-xs font-medium text-[#5A4B3F]">+ Sofa</button>
+          <button type="button" onclick="spawnBuiltIn('tree')" class="neu-btn px-3 py-2.5 rounded-xl text-xs font-medium text-[#5A4B3F]">+ Pohon</button>
+          <button type="button" onclick="clearAllStageEntities()" class="neu-btn px-3 py-2.5 rounded-xl text-xs font-semibold text-[#B83B33]">Kosongkan Panggung</button>
         </div>
       </div>
     </div>
@@ -613,8 +690,9 @@
         <p id="exportResolutionBadge" class="text-[10px] font-mono text-[#5A4B3F] mt-1.5 text-center tabular-nums">Resolusi Asli: -</p>
       </div>
 
-      <div class="flex items-center justify-end gap-2">
+      <div class="flex flex-wrap items-center justify-end gap-2">
         <button type="button" onclick="closeExportModal()" class="neu-btn px-3.5 py-2 rounded-xl text-xs font-semibold text-[#5A4B3F]">Tutup</button>
+        <button type="button" onclick="saveCurrentSetSlot()" class="neu-caramel px-3.5 py-2 rounded-xl text-xs font-bold">Simpan Set Dulu</button>
         <button type="button" onclick="downloadCurrentExportPng()" class="neu-forest px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5">
           <i data-lucide="download" class="w-4 h-4 text-[#E59849]"></i>
           <span>Download PNG</span>
@@ -3666,19 +3744,240 @@ The flag isSetChange=${isSetChange} is strictly determined by whether the user's
       }
     }
 
+    let menuDrawerOpen = false;
+
+    function toggleMenuDrawer(forceState) {
+      playSfx('tap');
+      menuDrawerOpen = typeof forceState === 'boolean' ? forceState : !menuDrawerOpen;
+      const drawer = document.getElementById('dockMenuDrawer');
+      const backdrop = document.getElementById('drawerBackdrop');
+      const btn = document.getElementById('btnMenuToggle');
+      const bars = document.getElementById('iconMenuBars');
+      const closeIcon = document.getElementById('iconMenuClose');
+
+      if (drawer) drawer.classList.toggle('drawer-open', menuDrawerOpen);
+      if (backdrop) backdrop.classList.toggle('drawer-open', menuDrawerOpen);
+      if (btn) btn.setAttribute('aria-expanded', String(menuDrawerOpen));
+      if (bars) bars.classList.toggle('hidden', menuDrawerOpen);
+      if (closeIcon) closeIcon.classList.toggle('hidden', !menuDrawerOpen);
+
+      if (menuDrawerOpen) {
+        renderSavedSetsGrid();
+      }
+      setTimeout(onWindowResize, 60);
+    }
+
     function switchDockTab(tab) {
       playSfx('tap');
       document.getElementById('dockTabAI').classList.toggle('hidden', tab !== 'ai');
+      document.getElementById('dockTabSets').classList.toggle('hidden', tab !== 'sets');
       document.getElementById('dockTabVault').classList.toggle('hidden', tab !== 'vault');
       document.getElementById('dockTabManual').classList.toggle('hidden', tab !== 'manual');
 
-      ['AI', 'Vault', 'Manual'].forEach(t => {
+      ['AI', 'Sets', 'Vault', 'Manual'].forEach(t => {
         const btn = document.getElementById('tabBtn' + t);
+        if (!btn) return;
         const active = t.toLowerCase() === tab;
         btn.className = active
-          ? 'py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-[#1B4332] text-[#F4ECE0] transition-all'
-          : 'py-1.5 px-2 rounded-lg text-[11px] font-semibold text-[#5A4B3F] transition-all';
+          ? 'py-2.5 px-3 rounded-lg text-xs font-semibold bg-[#1B4332] text-[#F4ECE0] transition-all'
+          : 'py-2.5 px-3 rounded-lg text-xs font-semibold text-[#5A4B3F] transition-all';
       });
+
+      if (tab === 'sets') renderSavedSetsGrid();
+    }
+
+    // MULTI-SET MANAGER (SET 1, SET 2, DST.)
+    const SAVED_SETS_KEY = 'zerava_setcraft_saved_sets_v1';
+    const ACTIVE_SET_ID_KEY = 'zerava_setcraft_active_set_id_v1';
+    let savedSets = [];
+    let activeSetSlotId = null;
+
+    function loadSavedSets() {
+      try {
+        const raw = localStorage.getItem(SAVED_SETS_KEY);
+        savedSets = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(savedSets)) savedSets = [];
+        activeSetSlotId = localStorage.getItem(ACTIVE_SET_ID_KEY) || null;
+      } catch (e) {
+        savedSets = [];
+        activeSetSlotId = null;
+      }
+      renderSavedSetsGrid();
+      updateActiveSetPill();
+    }
+
+    function persistSavedSets() {
+      try {
+        localStorage.setItem(SAVED_SETS_KEY, JSON.stringify(savedSets));
+        if (activeSetSlotId) {
+          localStorage.setItem(ACTIVE_SET_ID_KEY, activeSetSlotId);
+        } else {
+          localStorage.removeItem(ACTIVE_SET_ID_KEY);
+        }
+      } catch (e) {}
+      renderSavedSetsGrid();
+      updateActiveSetPill();
+    }
+
+    function updateActiveSetPill() {
+      const pill = document.getElementById('activeSetPill');
+      if (!pill) return;
+      const found = savedSets.find((s) => s.id === activeSetSlotId);
+      if (found) {
+        pill.textContent = found.title;
+      } else {
+        pill.textContent = `Set ${savedSets.length + 1} (Draf)`;
+      }
+    }
+
+    function clearAllStageEntities() {
+      Array.from(entities.values()).forEach((ent) => {
+        if (ent && ent.group) entitiesGroup.remove(ent.group);
+      });
+      entities.clear();
+      selectedId = null;
+      activeCameraId = null;
+      if (selectionRingMesh) selectionRingMesh.visible = false;
+      const hud = document.getElementById('quickTransformHud');
+      if (hud) hud.classList.add('hidden');
+      updatePipCameraDropdown();
+      updateLightingCoverageStatus();
+    }
+
+    function saveCurrentSetSlot(forceNew = false) {
+      playSfx('spawn');
+      const inputEl = document.getElementById('saveSetNameInput');
+      const customName = inputEl ? inputEl.value.trim() : '';
+      const existingIdx = !forceNew && activeSetSlotId
+        ? savedSets.findIndex((s) => s.id === activeSetSlotId)
+        : -1;
+
+      const snapshotEnv = JSON.parse(JSON.stringify(currentEnvConfig || {
+        name: 'Virtual Studio',
+        floorPattern: 'studio_grid',
+        floorPrimaryHex: '#C8B598',
+        floorSecondaryHex: '#9C8A70',
+        wallStyle: 'cutaway_2',
+        wallHex: '#EFE7D6',
+        skyHex: '#DCD0BE',
+        ambientIntensity: 0.72,
+        stageSize: 7.4
+      }));
+      const snapshotItems = JSON.parse(JSON.stringify(
+        Array.from(entities.values()).map((e) => e.data)
+      ));
+
+      if (existingIdx >= 0) {
+        const current = savedSets[existingIdx];
+        current.title = customName || current.title;
+        current.env = snapshotEnv;
+        current.items = snapshotItems;
+        current.selectedId = selectedId;
+        current.activeCameraId = activeCameraId;
+        current.updatedAt = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        persistSavedSets();
+        saveStageState();
+        showToast(`"${current.title}" diperbarui`);
+      } else {
+        const nextNum = savedSets.length + 1;
+        const newSlot = {
+          id: 'setslot-' + Date.now(),
+          title: customName || `Set ${nextNum}`,
+          env: snapshotEnv,
+          items: snapshotItems,
+          selectedId,
+          activeCameraId,
+          updatedAt: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+        };
+        savedSets.push(newSlot);
+        activeSetSlotId = newSlot.id;
+        persistSavedSets();
+        saveStageState();
+        showToast(`Tersimpan sebagai "${newSlot.title}"`);
+      }
+
+      if (inputEl) inputEl.value = '';
+    }
+
+    function createNewBlankSet() {
+      playSfx('tap');
+      isRestoringStage = true;
+      clearAllStageEntities();
+      activeSetSlotId = null;
+
+      applyProceduralEnvironment({
+        name: `Set ${savedSets.length + 1}`,
+        floorPattern: 'studio_grid',
+        floorPrimaryHex: '#C8B598',
+        floorSecondaryHex: '#9C8A70',
+        wallStyle: 'cutaway_2',
+        wallHex: '#EFE7D6',
+        skyHex: '#DCD0BE',
+        ambientIntensity: 0.72,
+        stageSize: 7.4
+      });
+
+      isRestoringStage = false;
+      persistSavedSets();
+      saveStageState();
+      showToast(`Set ${savedSets.length + 1} kosong siap disusun`);
+    }
+
+    function loadSavedSetSlot(slotId) {
+      const slot = savedSets.find((s) => s.id === slotId);
+      if (!slot) return;
+      playSfx('spawn');
+      isRestoringStage = true;
+      clearAllStageEntities();
+      applyProceduralEnvironment(slot.env);
+      activeCameraId = slot.activeCameraId || null;
+      (slot.items || []).forEach((item) => addEntity(JSON.parse(JSON.stringify(item))));
+      if (slot.selectedId && entities.has(slot.selectedId)) {
+        selectObject(slot.selectedId, true);
+      } else if (activeCameraId && entities.has(activeCameraId)) {
+        selectObject(activeCameraId, true);
+      }
+      activeSetSlotId = slot.id;
+      isRestoringStage = false;
+      persistSavedSets();
+      saveStageState();
+      showToast(`Membuka "${slot.title}"`);
+    }
+
+    function deleteSavedSetSlot(e, slotId) {
+      e.stopPropagation();
+      playSfx('tap');
+      savedSets = savedSets.filter((s) => s.id !== slotId);
+      if (activeSetSlotId === slotId) activeSetSlotId = null;
+      persistSavedSets();
+    }
+
+    function renderSavedSetsGrid() {
+      const badge = document.getElementById('savedSetsBadgeCount');
+      if (badge) badge.textContent = savedSets.length;
+      const grid = document.getElementById('savedSetsGrid');
+      if (!grid) return;
+
+      if (savedSets.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center text-xs text-[#5A4B3F] py-4">Belum ada set tersimpan. Tap <b>Simpan Set</b> di atas untuk menyimpan Set 1, lalu tap <b>+ Set Baru (Kosong)</b> untuk mulai Set 2.</div>`;
+        return;
+      }
+
+      grid.innerHTML = savedSets.map((s) => {
+        const isCurrent = s.id === activeSetSlotId;
+        const count = Array.isArray(s.items) ? s.items.length : 0;
+        const borderCls = isCurrent ? 'border-2 border-[#1B4332]' : '';
+        return `
+          <div onclick="loadSavedSetSlot('${s.id}')" class="neu-btn ${borderCls} rounded-xl p-2.5 cursor-pointer relative flex flex-col gap-1">
+            <button type="button" onclick="deleteSavedSetSlot(event, '${s.id}')" class="absolute top-1.5 right-1.5 w-5 h-5 rounded-md bg-[#E5D9C6] text-[#B83B33] text-xs font-bold flex items-center justify-center">×</button>
+            <div class="flex items-center gap-1.5 pr-6">
+              <span class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded ${isCurrent ? 'bg-[#1B4332] text-[#F4ECE0]' : 'bg-[#E5D9C6] text-[#1C2A22]'}">${isCurrent ? 'AKTIF' : 'TERSIMPAN'}</span>
+              <span class="text-[10px] text-[#5A4B3F] tabular-nums">${count} item • ${s.updatedAt || ''}</span>
+            </div>
+            <div class="font-semibold text-xs text-[#1C2A22] truncate">${s.title}</div>
+          </div>
+        `;
+      }).join('');
     }
 
     // =========================================================================
@@ -3751,7 +4050,7 @@ The flag isSetChange=${isSetChange} is strictly determined by whether the user's
         const raw = localStorage.getItem(STAGE_STATE_KEY);
         if (!raw) return false;
         const saved = JSON.parse(raw);
-        if (!saved || !saved.env || !Array.isArray(saved.items) || saved.items.length === 0) {
+        if (!saved || !saved.env || !Array.isArray(saved.items)) {
           return false;
         }
         isRestoringStage = true;
@@ -3802,6 +4101,7 @@ The flag isSetChange=${isSetChange} is strictly determined by whether the user's
           setBootProgress(55, 'Menyalakan mesin WebGL 3D...');
           initThreeEngine();
           loadVault();
+          loadSavedSets();
           updateLiveModeIndicator();
 
           setBootProgress(78, 'Memasang set & aktor terakhir...');
