@@ -188,7 +188,8 @@
       transform: translateY(105%);
       opacity: 0;
       pointer-events: none;
-      transition: transform 0.24s ease, opacity 0.2s ease;
+      will-change: transform;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
     }
     #dockMenuDrawer.drawer-open {
       transform: translateY(0);
@@ -202,7 +203,8 @@
       background: rgba(28, 42, 34, 0.28);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s ease;
+      will-change: opacity;
+      transition: opacity 0.18s ease;
     }
     #drawerBackdrop.drawer-open {
       opacity: 1;
@@ -922,24 +924,24 @@
 
       renderer = new THREE.WebGLRenderer({
         antialias: true,
-        preserveDrawingBuffer: true,
+        preserveDrawingBuffer: false,
         powerPreference: 'high-performance'
       });
       renderer.setSize(w, h);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
       container.appendChild(renderer.domElement);
 
       const pipCanvas = document.getElementById('pipCanvas');
       pipRenderer = new THREE.WebGLRenderer({
         canvas: pipCanvas,
-        antialias: true,
-        preserveDrawingBuffer: true
+        antialias: false,
+        preserveDrawingBuffer: false,
+        powerPreference: 'high-performance'
       });
-      pipRenderer.setSize(640, 360, false);
-      pipRenderer.shadowMap.enabled = true;
-      pipRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      pipRenderer.setSize(320, 180, false);
+      pipRenderer.shadowMap.enabled = false;
 
       ambientLight = new THREE.AmbientLight(0xFFF6E8, 0.72);
       scene.add(ambientLight);
@@ -947,8 +949,8 @@
       dirLight = new THREE.DirectionalLight(0xFFF4E0, 0.75);
       dirLight.position.set(6, 11, 7);
       dirLight.castShadow = true;
-      dirLight.shadow.mapSize.width = 1024;
-      dirLight.shadow.mapSize.height = 1024;
+      dirLight.shadow.mapSize.width = 512;
+      dirLight.shadow.mapSize.height = 512;
       dirLight.shadow.camera.near = 0.5;
       dirLight.shadow.camera.far = 36;
       const d = 9;
@@ -2128,9 +2130,7 @@
 
       const spot = new THREE.SpotLight(hex, (data.intensity / 100) * 2.5, 14, THREE.MathUtils.degToRad((data.beamAngle || 45) / 2), 0.45, 1.2);
       spot.position.set(0, 0, -0.2);
-      spot.castShadow = true;
-      spot.shadow.mapSize.width = 512;
-      spot.shadow.mapSize.height = 512;
+      spot.castShadow = false;
 
       const targetObj = new THREE.Object3D();
       targetObj.position.set(0, 0, -4.0);
@@ -2654,6 +2654,7 @@
       const includeSlate = document.getElementById('chkIncludeSlate').checked;
       document.getElementById('slateToggleLabel').classList.toggle('hidden', mode === 'storyboard');
 
+      pipRenderer.setSize(640, 360, false);
       renderer.render(scene, mainCamera);
       renderActiveViewfinderFrame();
 
@@ -2857,6 +2858,7 @@
       }
 
       currentExportDataUrl = outCanvas.toDataURL('image/png');
+      pipRenderer.setSize(320, 180, false);
       const imgEl = document.getElementById('exportPreviewImg');
       if (imgEl) imgEl.src = currentExportDataUrl;
       const resBadge = document.getElementById('exportResolutionBadge');
@@ -3764,7 +3766,6 @@ The flag isSetChange=${isSetChange} is strictly determined by whether the user's
       if (menuDrawerOpen) {
         renderSavedSetsGrid();
       }
-      setTimeout(onWindowResize, 60);
     }
 
     function switchDockTab(tab) {
@@ -3984,6 +3985,7 @@ The flag isSetChange=${isSetChange} is strictly determined by whether the user's
     // 16. 60FPS ANIMATION LOOP (BREATHING, BLINKING & VIEWFINDER RENDER)
     // =========================================================================
     const clock = new THREE.Clock();
+    let _frameTick = 0;
 
     function animate() {
       requestAnimationFrame(animate);
@@ -4021,7 +4023,8 @@ The flag isSetChange=${isSetChange} is strictly determined by whether the user's
 
       renderer.render(scene, mainCamera);
 
-      if (pipEnabled && activeCameraId) {
+      _frameTick = (_frameTick + 1) % 3;
+      if (pipEnabled && activeCameraId && _frameTick === 0) {
         renderActiveViewfinderFrame();
       }
     }
@@ -4032,7 +4035,13 @@ The flag isSetChange=${isSetChange} is strictly determined by whether the user's
     const STAGE_STATE_KEY = 'zerava_setcraft_active_stage_v1';
     let isRestoringStage = false;
 
-    function saveStageState() {
+    let _saveStageTimer = null;
+
+    function flushStageState() {
+      if (_saveStageTimer) {
+        clearTimeout(_saveStageTimer);
+        _saveStageTimer = null;
+      }
       if (isRestoringStage) return;
       try {
         const payload = {
@@ -4043,6 +4052,16 @@ The flag isSetChange=${isSetChange} is strictly determined by whether the user's
         };
         localStorage.setItem(STAGE_STATE_KEY, JSON.stringify(payload));
       } catch (e) {}
+    }
+
+    function saveStageState(immediate = false) {
+      if (isRestoringStage) return;
+      if (immediate) {
+        flushStageState();
+        return;
+      }
+      if (_saveStageTimer) clearTimeout(_saveStageTimer);
+      _saveStageTimer = setTimeout(flushStageState, 260);
     }
 
     function restoreStageState() {
@@ -4175,9 +4194,9 @@ The flag isSetChange=${isSetChange} is strictly determined by whether the user's
           }
 
           window.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'hidden') saveStageState();
+            if (document.visibilityState === 'hidden') flushStageState();
           });
-          window.addEventListener('pagehide', saveStageState);
+          window.addEventListener('pagehide', flushStageState);
 
           setBootProgress(100, 'Siap digunakan');
           animate();
