@@ -182,17 +182,19 @@
       z-index: 40;
       max-height: 68dvh;
       overflow-y: auto;
+      overscroll-behavior: contain;
       background-color: #EDE3D3;
       border-top: 2px solid #DFD4C2;
-      box-shadow: 0 -10px 28px rgba(28, 42, 34, 0.28);
-      transform: translateY(105%);
+      box-shadow: 0 -8px 20px rgba(28, 42, 34, 0.22);
+      contain: layout style paint;
+      transform: translate3d(0, 102%, 0);
       opacity: 0;
       pointer-events: none;
-      will-change: transform;
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+      will-change: transform, opacity;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
     }
     #dockMenuDrawer.drawer-open {
-      transform: translateY(0);
+      transform: translate3d(0, 0, 0);
       opacity: 1;
       pointer-events: auto;
     }
@@ -200,15 +202,91 @@
       position: fixed;
       inset: 0;
       z-index: 35;
-      background: rgba(28, 42, 34, 0.28);
+      background: rgba(28, 42, 34, 0.3);
       opacity: 0;
       pointer-events: none;
       will-change: opacity;
-      transition: opacity 0.18s ease;
+      transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
     #drawerBackdrop.drawer-open {
       opacity: 1;
       pointer-events: auto;
+    }
+    #btnMenuToggle svg {
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+    }
+    #btnMenuToggle.is-open #iconMenuClose {
+      transform: rotate(0deg) scale(1);
+    }
+    #tabNavTrack {
+      position: relative;
+    }
+    #tabActivePill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 0;
+      border-radius: 0.5rem;
+      background: #1B4332;
+      pointer-events: none;
+      will-change: transform;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1), height 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .dock-tab-btn {
+      position: relative;
+      z-index: 1;
+      background: transparent;
+      transition: color 0.2s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .dock-tab-btn:active {
+      transform: scale(0.96);
+    }
+    @keyframes tabSlideInRight {
+      from {
+        opacity: 0;
+        transform: translate3d(18px, 6px, 0);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+    @keyframes tabSlideInLeft {
+      from {
+        opacity: 0;
+        transform: translate3d(-18px, 6px, 0);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+      }
+    }
+    @keyframes tabItemStagger {
+      from {
+        opacity: 0;
+        transform: translate3d(0, 10px, 0) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+    }
+    .tab-enter-right {
+      will-change: transform, opacity;
+      animation: tabSlideInRight 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .tab-enter-left {
+      will-change: transform, opacity;
+      animation: tabSlideInLeft 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .tab-stagger-in {
+      animation: tabItemStagger 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #dockMenuDrawer, #drawerBackdrop, #tabActivePill, .tab-enter-right, .tab-enter-left, .tab-stagger-in {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
@@ -528,18 +606,19 @@
         </div>
       </div>
 
-      <!-- Spacious 4-Tab Navigation -->
-      <div class="neu-well p-1.5 rounded-xl grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-        <button type="button" id="tabBtnAI" onclick="switchDockTab('ai')" class="py-2.5 px-3 rounded-lg text-xs font-semibold bg-[#1B4332] text-[#F4ECE0] transition-all">
+      <!-- Spacious 4-Tab Navigation with Sliding GPU Indicator -->
+      <div id="tabNavTrack" class="neu-well p-1.5 rounded-xl grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+        <span id="tabActivePill" aria-hidden="true"></span>
+        <button type="button" id="tabBtnAI" onclick="switchDockTab('ai')" class="dock-tab-btn py-2.5 px-3 rounded-lg text-xs font-semibold text-[#F4ECE0]">
           AI Set & Actor
         </button>
-        <button type="button" id="tabBtnSets" onclick="switchDockTab('sets')" class="py-2.5 px-3 rounded-lg text-xs font-semibold text-[#5A4B3F] transition-all">
+        <button type="button" id="tabBtnSets" onclick="switchDockTab('sets')" class="dock-tab-btn py-2.5 px-3 rounded-lg text-xs font-semibold text-[#5A4B3F]">
           Daftar Set (<span id="savedSetsBadgeCount" class="tabular-nums">0</span>)
         </button>
-        <button type="button" id="tabBtnVault" onclick="switchDockTab('vault')" class="py-2.5 px-3 rounded-lg text-xs font-semibold text-[#5A4B3F] transition-all">
+        <button type="button" id="tabBtnVault" onclick="switchDockTab('vault')" class="dock-tab-btn py-2.5 px-3 rounded-lg text-xs font-semibold text-[#5A4B3F]">
           Laci Aset (<span id="vaultBadgeCount" class="tabular-nums">0</span>)
         </button>
-        <button type="button" id="tabBtnManual" onclick="switchDockTab('manual')" class="py-2.5 px-3 rounded-lg text-xs font-semibold text-[#5A4B3F] transition-all">
+        <button type="button" id="tabBtnManual" onclick="switchDockTab('manual')" class="dock-tab-btn py-2.5 px-3 rounded-lg text-xs font-semibold text-[#5A4B3F]">
           + Alat Manual
         </button>
       </div>
@@ -3747,10 +3826,54 @@ The flag isSetChange=${isSetChange} is strictly determined by whether the user's
     }
 
     let menuDrawerOpen = false;
+    let uiAnimatingUntil = 0;
+    const DOCK_TAB_ORDER = ['ai', 'sets', 'vault', 'manual'];
+    const DOCK_TAB_MAP = {
+      ai: { pane: 'dockTabAI', btn: 'tabBtnAI' },
+      sets: { pane: 'dockTabSets', btn: 'tabBtnSets' },
+      vault: { pane: 'dockTabVault', btn: 'tabBtnVault' },
+      manual: { pane: 'dockTabManual', btn: 'tabBtnManual' }
+    };
+    let currentDockTab = 'ai';
+
+    function boostUiCompositor(ms = 340) {
+      uiAnimatingUntil = Math.max(uiAnimatingUntil, performance.now() + ms);
+    }
+
+    function positionActiveTabPill(tab = currentDockTab, instant = false) {
+      const pill = document.getElementById('tabActivePill');
+      const meta = DOCK_TAB_MAP[tab];
+      if (!pill || !meta) return;
+      const btn = document.getElementById(meta.btn);
+      if (!btn || btn.offsetWidth === 0) return;
+      if (instant) pill.style.transition = 'none';
+      pill.style.width = `${btn.offsetWidth}px`;
+      pill.style.height = `${btn.offsetHeight}px`;
+      pill.style.transform = `translate3d(${btn.offsetLeft}px, ${btn.offsetTop}px, 0)`;
+      if (instant) {
+        pill.getBoundingClientRect();
+        pill.style.transition = '';
+      }
+    }
+
+    function playStaggerOnPane(paneEl) {
+      if (!paneEl) return;
+      const targets = paneEl.querySelectorAll('button, .neu-btn');
+      const cap = Math.min(targets.length, 10);
+      for (let i = 0; i < cap; i++) {
+        const el = targets[i];
+        el.classList.remove('tab-stagger-in');
+        el.style.animationDelay = `${i * 22}ms`;
+        void el.offsetWidth;
+        el.classList.add('tab-stagger-in');
+      }
+    }
 
     function toggleMenuDrawer(forceState) {
       playSfx('tap');
       menuDrawerOpen = typeof forceState === 'boolean' ? forceState : !menuDrawerOpen;
+      boostUiCompositor(380);
+
       const drawer = document.getElementById('dockMenuDrawer');
       const backdrop = document.getElementById('drawerBackdrop');
       const btn = document.getElementById('btnMenuToggle');
@@ -3759,33 +3882,57 @@ The flag isSetChange=${isSetChange} is strictly determined by whether the user's
 
       if (drawer) drawer.classList.toggle('drawer-open', menuDrawerOpen);
       if (backdrop) backdrop.classList.toggle('drawer-open', menuDrawerOpen);
-      if (btn) btn.setAttribute('aria-expanded', String(menuDrawerOpen));
+      if (btn) {
+        btn.setAttribute('aria-expanded', String(menuDrawerOpen));
+        btn.classList.toggle('is-open', menuDrawerOpen);
+      }
       if (bars) bars.classList.toggle('hidden', menuDrawerOpen);
       if (closeIcon) closeIcon.classList.toggle('hidden', !menuDrawerOpen);
 
       if (menuDrawerOpen) {
-        renderSavedSetsGrid();
+        if (currentDockTab === 'sets') renderSavedSetsGrid();
+        requestAnimationFrame(() => positionActiveTabPill(currentDockTab, true));
       }
     }
 
     function switchDockTab(tab) {
+      if (!DOCK_TAB_MAP[tab]) return;
       playSfx('tap');
-      document.getElementById('dockTabAI').classList.toggle('hidden', tab !== 'ai');
-      document.getElementById('dockTabSets').classList.toggle('hidden', tab !== 'sets');
-      document.getElementById('dockTabVault').classList.toggle('hidden', tab !== 'vault');
-      document.getElementById('dockTabManual').classList.toggle('hidden', tab !== 'manual');
-
-      ['AI', 'Sets', 'Vault', 'Manual'].forEach(t => {
-        const btn = document.getElementById('tabBtn' + t);
-        if (!btn) return;
-        const active = t.toLowerCase() === tab;
-        btn.className = active
-          ? 'py-2.5 px-3 rounded-lg text-xs font-semibold bg-[#1B4332] text-[#F4ECE0] transition-all'
-          : 'py-2.5 px-3 rounded-lg text-xs font-semibold text-[#5A4B3F] transition-all';
-      });
+      const prevIdx = DOCK_TAB_ORDER.indexOf(currentDockTab);
+      const nextIdx = DOCK_TAB_ORDER.indexOf(tab);
+      const slideClass = nextIdx >= prevIdx ? 'tab-enter-right' : 'tab-enter-left';
+      currentDockTab = tab;
+      boostUiCompositor(340);
 
       if (tab === 'sets') renderSavedSetsGrid();
+
+      DOCK_TAB_ORDER.forEach((key) => {
+        const { pane, btn } = DOCK_TAB_MAP[key];
+        const paneEl = document.getElementById(pane);
+        const btnEl = document.getElementById(btn);
+        const isActive = key === tab;
+
+        if (paneEl) {
+          paneEl.classList.toggle('hidden', !isActive);
+          paneEl.classList.remove('tab-enter-right', 'tab-enter-left');
+          if (isActive) {
+            void paneEl.offsetWidth;
+            paneEl.classList.add(slideClass);
+            playStaggerOnPane(paneEl);
+          }
+        }
+        if (btnEl) {
+          btnEl.classList.toggle('text-[#F4ECE0]', isActive);
+          btnEl.classList.toggle('text-[#5A4B3F]', !isActive);
+        }
+      });
+
+      requestAnimationFrame(() => positionActiveTabPill(tab, false));
     }
+
+    window.addEventListener('resize', () => {
+      if (menuDrawerOpen) positionActiveTabPill(currentDockTab, true);
+    });
 
     // MULTI-SET MANAGER (SET 1, SET 2, DST.)
     const SAVED_SETS_KEY = 'zerava_setcraft_saved_sets_v1';
@@ -4021,10 +4168,18 @@ The flag isSetChange=${isSetChange} is strictly determined by whether the user's
         }
       });
 
+      const nowMs = performance.now();
+      if (nowMs < uiAnimatingUntil) {
+        return;
+      }
+      _frameTick = (_frameTick + 1) % 6;
+      if (menuDrawerOpen && _frameTick !== 0) {
+        return;
+      }
+
       renderer.render(scene, mainCamera);
 
-      _frameTick = (_frameTick + 1) % 3;
-      if (pipEnabled && activeCameraId && _frameTick === 0) {
+      if (!menuDrawerOpen && pipEnabled && activeCameraId && (_frameTick % 3 === 0)) {
         renderActiveViewfinderFrame();
       }
     }
