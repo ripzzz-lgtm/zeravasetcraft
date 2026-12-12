@@ -3,7 +3,7 @@
   "appName": "Zerava SetCraft",
   "webDir": "www",
   "server": {
-    "url": "https://ripzzz-lgtm.github.io/zeravasetcraft/",
+    "url": "https://zeravasetcraf.netlify.app/",
     "androidScheme": "https"
   }
 }
