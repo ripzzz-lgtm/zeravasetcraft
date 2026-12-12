@@ -150,9 +150,50 @@
       background: #C2B39D;
       border-radius: 999px;
     }
+    #appLoader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background-color: #EDE3D3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      transition: opacity 0.38s ease, visibility 0.38s ease;
+    }
+    #appLoader.loader-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .loader-bar-fill {
+      height: 100%;
+      width: 18%;
+      border-radius: 999px;
+      background: #1B4332;
+      transition: width 0.25s ease;
+    }
   </style>
 </head>
 <body class="flex flex-col h-[100dvh] w-full overflow-hidden">
+
+  <!-- BOOT LOADING SCREEN -->
+  <div id="appLoader" role="status" aria-live="polite">
+    <div class="neu-surface rounded-2xl px-7 py-6 w-full max-w-[300px] flex flex-col items-center text-center gap-3">
+      <div class="w-12 h-12 rounded-2xl neu-forest flex items-center justify-center">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E59849" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z"/><path d="m6.2 5.3 3.1 3.9"/><path d="m12.4 3.4 3.1 4"/><path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></svg>
+      </div>
+      <div>
+        <div class="font-serif font-bold text-2xl leading-tight text-[#1B4332]">Zerava SetCraft 3D</div>
+        <p id="loaderStatusText" class="text-[11px] font-medium text-[#5A4B3F] mt-0.5">Menyiapkan panggung 3D...</p>
+      </div>
+      <div class="w-full h-2.5 rounded-full neu-well overflow-hidden p-0.5">
+        <div id="loaderBarFill" class="loader-bar-fill"></div>
+      </div>
+      <span id="loaderPct" class="text-[10px] font-semibold text-[#1B4332] tabular-nums">18%</span>
+    </div>
+  </div>
 
   <!-- TOP HEADER BAR -->
   <header class="shrink-0 bg-[#EDE3D3] border-b border-[#DFD4C2] px-3 py-1.5 flex items-center justify-between gap-2 z-30">
@@ -3730,87 +3771,121 @@ The flag isSetChange=${isSetChange} is strictly determined by whether the user's
       }
     }
 
+    function setBootProgress(pct, label) {
+      const bar = document.getElementById('loaderBarFill');
+      const txt = document.getElementById('loaderStatusText');
+      const num = document.getElementById('loaderPct');
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      if (bar) bar.style.width = `${clamped}%`;
+      if (txt && label) txt.textContent = label;
+      if (num) num.textContent = `${clamped}%`;
+    }
+
+    function hideBootLoader() {
+      const loader = document.getElementById('appLoader');
+      if (!loader || loader.classList.contains('loader-hidden')) return;
+      loader.classList.add('loader-hidden');
+      setTimeout(() => {
+        if (loader.parentNode) loader.parentNode.removeChild(loader);
+      }, 420);
+    }
+
+    // Jaring pengaman supaya loading overlay tidak pernah nyangkut
+    setTimeout(hideBootLoader, 6000);
+
     window.addEventListener('DOMContentLoaded', () => {
+      setBootProgress(32, 'Memuat ikon & antarmuka...');
       if (window.lucide) lucide.createIcons();
-      initThreeEngine();
-      loadVault();
-      updateLiveModeIndicator();
 
-      if (!restoreStageState()) {
-        applyProceduralEnvironment({
-          name: 'Virtual Studio',
-          floorPattern: 'studio_grid',
-          floorPrimaryHex: '#C8B598',
-          floorSecondaryHex: '#9C8A70',
-          wallStyle: 'cutaway_2',
-          wallHex: '#EFE7D6',
-          skyHex: '#DCD0BE',
-          ambientIntensity: 0.72,
-          stageSize: 7.4
-        });
+      requestAnimationFrame(() => {
+        try {
+          setBootProgress(55, 'Menyalakan mesin WebGL 3D...');
+          initThreeEngine();
+          loadVault();
+          updateLiveModeIndicator();
 
-        addEntity({
-          id: 'actor-starter',
-          type: 'actor',
-          label: 'Aktor Utama',
-          x: -0.3,
-          y: 0,
-          z: -0.2,
-          pan: 25,
-          tilt: 0,
-          roll: 0,
-          scale: 1.0,
-          gender: 'male',
-          hairStyle: 'short',
-          outfitStyle: 'suit',
-          pose: 'standing',
-          expression: 'happy',
-          heldProp: 'clipboard'
-        });
+          setBootProgress(78, 'Memasang set & aktor terakhir...');
+          if (!restoreStageState()) {
+            applyProceduralEnvironment({
+              name: 'Virtual Studio',
+              floorPattern: 'studio_grid',
+              floorPrimaryHex: '#C8B598',
+              floorSecondaryHex: '#9C8A70',
+              wallStyle: 'cutaway_2',
+              wallHex: '#EFE7D6',
+              skyHex: '#DCD0BE',
+              ambientIntensity: 0.72,
+              stageSize: 7.4
+            });
 
-        addEntity({
-          id: 'light-starter',
-          type: 'light',
-          label: 'Key Light 3200K',
-          lightType: 'Spot',
-          x: -1.7,
-          y: 2.1,
-          z: 1.3,
-          pan: -38,
-          tilt: -26,
-          roll: 0,
-          scale: 1.0,
-          beamAngle: 46,
-          intensity: 90,
-          kelvin: 3200
-        });
+            addEntity({
+              id: 'actor-starter',
+              type: 'actor',
+              label: 'Aktor Utama',
+              x: -0.3,
+              y: 0,
+              z: -0.2,
+              pan: 25,
+              tilt: 0,
+              roll: 0,
+              scale: 1.0,
+              gender: 'male',
+              hairStyle: 'short',
+              outfitStyle: 'suit',
+              pose: 'standing',
+              expression: 'happy',
+              heldProp: 'clipboard'
+            });
 
-        const mainCam = addEntity({
-          id: 'cam-starter',
-          type: 'camera',
-          label: 'A-Cam',
-          x: 1.25,
-          y: 1.35,
-          z: 1.85,
-          pan: 34,
-          tilt: -7,
-          roll: 0,
-          scale: 1.0,
-          focal: 35,
-          aspect: '16:9',
-          anglePreset: 'Eye Level'
-        });
+            addEntity({
+              id: 'light-starter',
+              type: 'light',
+              label: 'Key Light 3200K',
+              lightType: 'Spot',
+              x: -1.7,
+              y: 2.1,
+              z: 1.3,
+              pan: -38,
+              tilt: -26,
+              roll: 0,
+              scale: 1.0,
+              beamAngle: 46,
+              intensity: 90,
+              kelvin: 3200
+            });
 
-        selectObject(mainCam.data.id, true);
-        saveStageState();
-      }
+            const mainCam = addEntity({
+              id: 'cam-starter',
+              type: 'camera',
+              label: 'A-Cam',
+              x: 1.25,
+              y: 1.35,
+              z: 1.85,
+              pan: 34,
+              tilt: -7,
+              roll: 0,
+              scale: 1.0,
+              focal: 35,
+              aspect: '16:9',
+              anglePreset: 'Eye Level'
+            });
 
-      window.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') saveStageState();
+            selectObject(mainCam.data.id, true);
+            saveStageState();
+          }
+
+          window.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') saveStageState();
+          });
+          window.addEventListener('pagehide', saveStageState);
+
+          setBootProgress(100, 'Siap digunakan');
+          animate();
+          requestAnimationFrame(() => setTimeout(hideBootLoader, 240));
+        } catch (err) {
+          hideBootLoader();
+        }
       });
-      window.addEventListener('pagehide', saveStageState);
-
-      animate();
     });
   </script>
 </body>
