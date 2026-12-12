@@ -3,7 +3,7 @@ name: Deploy Web Zerava SetCraft
 on:
   push:
     branches: [main]
-    paths: ['www/**']
+  workflow_dispatch:
 
 permissions:
   contents: read
