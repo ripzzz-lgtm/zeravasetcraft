@@ -3,6 +3,7 @@
   "appName": "Zerava SetCraft",
   "webDir": "www",
   "server": {
+    "url": "ripzzz-lgtm.github.io",
     "androidScheme": "https"
   }
 }
